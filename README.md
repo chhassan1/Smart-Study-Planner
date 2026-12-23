@@ -5,8 +5,7 @@ Smart Study Planner is an AI-powered application that helps students organize th
 
 ## Team
 - Member 1: Hassan Tariq
-- Member 2: [Team Member 2]
-- Member 3: [Team Member 3]
+- Member 2: Ahad Ali
 
 ## Technologies
 - Python
