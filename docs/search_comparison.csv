@@ -1,0 +1,4 @@
+Question,Keyword Found,Keyword Page,FAISS Found,FAISS Page,Keyword Time (s),FAISS Time (s)
+What is Artificial Intelligence?,True,1,True,1,0.0002,0.0172
+How do machines simulate human intelligence?,True,1,True,1,0.0,0.019
+What does AI mean?,True,1,True,1,0.0,0.0174
