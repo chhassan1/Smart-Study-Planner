@@ -1,12 +1,13 @@
 
 import streamlit as st
 import os
+import sys
 import tempfile
 
-import sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-
+sys.path.insert(
+    0,
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 
 from modules.study_agent import (
     add_study_task,
@@ -16,53 +17,103 @@ from modules.study_agent import (
 
 from modules.database_manager import get_tasks
 
+
 st.set_page_config(
     page_title="Smart Study Planner",
     page_icon="📚",
     layout="wide"
 )
 
-st.title("📚 Smart Study Planner")
-st.write("Plan your studies and get answers from your course material.")
+st.markdown("""
+<style>
+.main {
+    background-color: #f7f9fc;
+}
+.block-container {
+    padding-top: 2rem;
+}
+[data-testid="stMetric"] {
+    background-color: white;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+}
+.answer-box {
+    background-color: #eef6ff;
+    padding: 22px;
+    border-radius: 12px;
+    border-left: 5px solid #2563eb;
+    color: #172554;
+}
+</style>
+""", unsafe_allow_html=True)
 
-page = st.sidebar.selectbox(
-    "Choose a Section",
+
+st.title("📚 Smart Study Planner")
+st.caption("Your personal AI-powered study management assistant.")
+
+st.sidebar.title("📚 Study Planner")
+
+page = st.sidebar.radio(
+    "Navigation",
     ["Dashboard", "Add Study Tasks", "Study Planner", "Ask AI"]
 )
 
+st.sidebar.markdown("---")
+st.sidebar.info("Organize your studies. Plan smarter. Learn better.")
+st.sidebar.caption("Smart Study Planner | BS AI Project")
+
+
 if page == "Dashboard":
-    st.header("Welcome to Smart Study Planner")
+
+    st.header("Welcome to Your Dashboard")
+    st.write("Track your study tasks and manage your learning.")
 
     tasks = get_tasks()
 
-    col1, col2 = st.columns(2)
+    total_tasks = len(tasks)
+    total_hours = sum(float(task[3]) for task in tasks)
 
-    col1.metric("Total Study Tasks", len(tasks))
-    col2.metric("AI Features", "3")
+    col1, col2, col3 = st.columns(3)
 
+    col1.metric("📌 Total Tasks", total_tasks)
+    col2.metric("⏱️ Study Hours", f"{total_hours:g}")
+    col3.metric("🤖 AI Features", "3")
+
+    st.markdown("---")
     st.subheader("Your Saved Tasks")
 
     if tasks:
         for task in tasks:
-            st.write(
-                f"📌 {task[1]} | Subject: {task[2]} | "
-                f"Hours: {task[3]} | Deadline: {task[4]} days"
-            )
+            with st.container(border=True):
+                col1, col2 = st.columns([3, 1])
+
+                col1.write(f"**{task[1]}**")
+                col1.caption(f"Subject: {task[2]}")
+
+                col2.write(f"**{task[3]} hours**")
+                col2.caption(f"Deadline: {task[4]} days")
     else:
-        st.info("No tasks added yet. Start by adding a study task.")
+        st.info("No tasks added yet. Go to Add Study Tasks to begin.")
+
 
 elif page == "Add Study Tasks":
-    st.header("Add a New Study Task")
+
+    st.header("➕ Add a New Study Task")
+    st.write("Enter your assignment or study task details.")
 
     with st.form("task_form"):
+
         name = st.text_input("Task Name")
         subject = st.text_input("Subject")
+
         hours = st.number_input(
             "Required Study Hours",
             min_value=0.5,
             value=2.0,
             step=0.5
         )
+
         deadline = st.number_input(
             "Deadline (days from today)",
             min_value=1,
@@ -70,7 +121,10 @@ elif page == "Add Study Tasks":
             step=1
         )
 
-        submitted = st.form_submit_button("Save Task")
+        submitted = st.form_submit_button(
+            "Save Study Task",
+            use_container_width=True
+        )
 
         if submitted:
             try:
@@ -81,90 +135,147 @@ elif page == "Add Study Tasks":
             except Exception as e:
                 st.error(str(e))
 
+
 elif page == "Study Planner":
-    st.header("Generate Your Study Plan")
 
-    available_days = st.number_input(
-        "How many days are available?",
-        min_value=1,
-        value=7
-    )
+    st.header("📅 AI Study Planner")
+    st.write("Generate a feasible schedule using the CSP scheduling algorithm.")
 
-    max_hours = st.number_input(
-        "Maximum study hours per day",
-        min_value=1,
-        max_value=10,
-        value=4
-    )
+    col1, col2 = st.columns(2)
 
-    if st.button("Generate Study Plan"):
+    with col1:
+        available_days = st.number_input(
+            "Available Days",
+            min_value=1,
+            value=7
+        )
+
+    with col2:
+        max_hours = st.number_input(
+            "Maximum Study Hours Per Day",
+            min_value=1,
+            max_value=10,
+            value=4
+        )
+
+    if st.button("Generate My Study Plan", use_container_width=True):
+
         try:
             plan = create_study_plan(
-                int(available_days), int(max_hours)
+                int(available_days),
+                int(max_hours)
             )
 
             if plan:
-                st.success("Study plan generated successfully!")
+                st.success("Your study plan is ready!")
 
                 for item in plan:
-                    st.write(
-                        f"📅 Day {item['day']}: "
-                        f"{item['task']} — {item['hours']} hours"
-                    )
+                    with st.container(border=True):
+                        st.write(f"📅 **Day {item['day']}**")
+                        st.write(f"Task: {item['task']}")
+                        st.write(f"Study Time: {item['hours']} hours")
+
             else:
                 st.warning(
                     "No feasible study plan found. "
-                    "Check your task deadlines and available hours."
+                    "Check your deadlines and available hours."
                 )
+
         except Exception as e:
             st.error(str(e))
 
+
 elif page == "Ask AI":
-    st.header("Ask Questions from Your Study Notes")
+
+    st.header("🤖 Ask AI From Your Study Notes")
+
+    st.write(
+        "Upload your course PDF and ask questions. "
+        "The system retrieves relevant information and shows its sources."
+    )
 
     uploaded_file = st.file_uploader(
-        "Upload your PDF study material",
+        "Upload Your Study Material (PDF)",
         type=["pdf"]
     )
 
     question = st.text_input(
-        "Enter your question"
+        "Ask your question",
+        placeholder="Example: What is Artificial Intelligence?"
     )
 
-    if st.button("Get Verified Answer"):
+    if st.button("🔍 Get Verified Answer", use_container_width=True):
+
         if uploaded_file is None:
-            st.warning("Please upload a PDF file first.")
+            st.warning("Please upload a PDF first.")
+
         elif not question.strip():
             st.warning("Please enter a question.")
+
         else:
+            pdf_path = None
+
             try:
                 with tempfile.NamedTemporaryFile(
-                    delete=False, suffix=".pdf"
+                    delete=False,
+                    suffix=".pdf"
                 ) as temp_file:
+
                     temp_file.write(uploaded_file.getvalue())
                     pdf_path = temp_file.name
 
-                with st.spinner("Searching your study material..."):
+                with st.spinner("AI is searching your study material..."):
+
                     result = answer_study_question(
-                        pdf_path, question
+                        pdf_path,
+                        question
                     )
 
-                st.subheader("Answer")
-                st.write(result["answer"])
+                st.markdown("---")
+                st.subheader("📖 Verified Answer")
 
-                st.subheader("Sources")
-                for source in result["sources"]:
-                    st.write(
-                        f"Page {source['page']} | "
-                        f"Similarity: {source['similarity']:.3f}"
+                if result["sources"]:
+
+                    st.markdown(
+                        f'<div class="answer-box">'
+                        f'{result["answer"]}'
+                        f'</div>',
+                        unsafe_allow_html=True
                     )
+
+                    st.subheader("📚 Answer Sources")
+
+                    for source in result["sources"]:
+
+                        with st.container(border=True):
+
+                            st.write(
+                                f"**PDF Page {source['page']}**"
+                            )
+
+                            score = source["similarity"]
+
+                            st.write(
+                                f"Similarity Score: {score:.3f}"
+                            )
+
+                            st.progress(
+                                min(max(float(score), 0.0), 1.0)
+                            )
+
+                    st.caption(
+                        "Answers are extracted from your uploaded "
+                        "study material, not independently verified facts."
+                    )
+
+                else:
+                    st.warning(result["answer"])
 
             except Exception as e:
-                st.error(str(e))
+                st.error(f"Something went wrong: {e}")
 
             finally:
-                if "pdf_path" in locals() and os.path.exists(pdf_path):
+                if pdf_path and os.path.exists(pdf_path):
                     os.remove(pdf_path)
 
-st.sidebar.markdown("---")
-st.sidebar.caption("Smart Study Planner | AI Project")
+
