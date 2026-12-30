@@ -7,6 +7,7 @@ DATABASE_PATH = os.path.join(
     PROJECT_PATH, "database", "study_planner.db"
 )
 
+
 def create_database():
     os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
 
@@ -27,3 +28,40 @@ def create_database():
     connection.close()
 
     return "Database created successfully!"
+
+
+def add_task(task_name, subject, hours, deadline):
+    if not task_name.strip() or not subject.strip():
+        raise ValueError("Task name and subject cannot be empty.")
+
+    if hours <= 0 or deadline <= 0:
+        raise ValueError("Hours and deadline must be positive.")
+
+    create_database()
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        INSERT INTO tasks (task_name, subject, hours, deadline)
+        VALUES (?, ?, ?, ?)
+    """, (task_name, subject, hours, deadline))
+
+    connection.commit()
+    connection.close()
+
+    return "Task saved successfully!"
+
+
+def get_tasks():
+    create_database()
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT * FROM tasks ORDER BY id")
+    tasks = cursor.fetchall()
+
+    connection.close()
+
+    return tasks
