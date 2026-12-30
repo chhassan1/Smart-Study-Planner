@@ -85,3 +85,42 @@ def test_semantic_search():
 def test_empty_search_question():
     with pytest.raises(ValueError):
         search_notes("", [], None, None)
+
+
+import modules.rag_engine as rag_engine
+
+
+def test_verified_answer_with_source(monkeypatch):
+    def fake_search(*args, **kwargs):
+        return [{
+            "text": "AI is the simulation of human intelligence.",
+            "page": 1,
+            "score": 0.80
+        }]
+
+    monkeypatch.setattr(rag_engine, "search_notes", fake_search)
+
+    result = rag_engine.get_verified_answer(
+        "What is AI?", [], None, None
+    )
+
+    assert "simulation of human intelligence" in result["answer"]
+    assert result["sources"][0]["page"] == 1
+
+
+def test_verified_answer_not_found(monkeypatch):
+    def fake_search(*args, **kwargs):
+        return [{
+            "text": "Some unrelated information.",
+            "page": 1,
+            "score": 0.20
+        }]
+
+    monkeypatch.setattr(rag_engine, "search_notes", fake_search)
+
+    result = rag_engine.get_verified_answer(
+        "Unrelated question?", [], None, None
+    )
+
+    assert result["sources"] == []
+    assert "could not find" in result["answer"].lower()
