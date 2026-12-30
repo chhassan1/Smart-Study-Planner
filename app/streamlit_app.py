@@ -38,6 +38,16 @@ st.markdown("""
     border-radius: 12px;
     border: 1px solid #e5e7eb;
 }
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricValue"],
+[data-testid="stMetricDelta"] {
+    color: #172554 !important;
+}
+
+[data-testid="stMetricLabel"] p {
+    color: #475569 !important;
+}
 .answer-box {
     background-color: #eef6ff;
     padding: 22px;
@@ -45,6 +55,20 @@ st.markdown("""
     border-left: 5px solid #2563eb;
     color: #172554;
 }
+
+[data-testid="stMetric"],
+[data-testid="stMetric"] *,
+[data-testid="stMetricLabel"],
+[data-testid="stMetricValue"] {
+    color: #000000 !important;
+}
+
+[data-testid="stMetric"] label,
+[data-testid="stMetric"] p,
+[data-testid="stMetric"] div {
+    color: #000000 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
