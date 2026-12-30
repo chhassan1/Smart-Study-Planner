@@ -1,33 +1,37 @@
 
-# Smart Study Planner - RAG Module
+# Smart Study Planner - RAG Search Engine
 
 import os
 import pymupdf
+import faiss
+import numpy as np
+from sentence_transformers import SentenceTransformer
 
 
 def extract_text_from_pdf(pdf_path):
-    """Extract text from a student's PDF study material."""
+    """Extract text from PDF with page numbers."""
 
     if not os.path.exists(pdf_path):
         raise FileNotFoundError("PDF file not found.")
 
     document = pymupdf.open(pdf_path)
-    extracted_text = ""
+    pages = []
 
     for page_number, page in enumerate(document, start=1):
         page_text = page.get_text()
 
         if page_text.strip():
-            extracted_text += (
-                f"\n[Page {page_number}]\n{page_text}"
-            )
+            pages.append({
+                "page": page_number,
+                "text": page_text
+            })
 
     document.close()
-    return extracted_text
+    return pages
 
 
-def chunk_text(text, chunk_size=100, overlap=20):
-    """Divide text into smaller overlapping chunks."""
+def chunk_text(pages, chunk_size=100, overlap=20):
+    """Create overlapping text chunks while preserving page numbers."""
 
     if chunk_size <= 0:
         raise ValueError("Chunk size must be positive.")
@@ -35,14 +39,80 @@ def chunk_text(text, chunk_size=100, overlap=20):
     if overlap < 0 or overlap >= chunk_size:
         raise ValueError("Overlap must be smaller than chunk size.")
 
-    words = text.split()
     chunks = []
-    start = 0
 
-    while start < len(words):
-        end = start + chunk_size
-        chunk = " ".join(words[start:end])
-        chunks.append(chunk)
-        start += chunk_size - overlap
+    for page in pages:
+        words = page["text"].split()
+        start = 0
+
+        while start < len(words):
+            end = start + chunk_size
+
+            chunks.append({
+                "text": " ".join(words[start:end]),
+                "page": page["page"]
+            })
+
+            start += chunk_size - overlap
 
     return chunks
+
+
+def build_search_engine(chunks):
+    """Create embeddings and a FAISS search index."""
+
+    if not chunks:
+        raise ValueError("No text chunks available.")
+
+    model = SentenceTransformer("all-MiniLM-L6-v2")
+
+    texts = [chunk["text"] for chunk in chunks]
+
+    embeddings = model.encode(
+        texts,
+        convert_to_numpy=True
+    ).astype("float32")
+
+    faiss.normalize_L2(embeddings)
+
+    index = faiss.IndexFlatIP(embeddings.shape[1])
+    index.add(embeddings)
+
+    return model, index
+
+
+def search_notes(question, chunks, model, index, top_k=3):
+    """Find the most relevant PDF chunks for a question."""
+
+    if not question.strip():
+        raise ValueError("Question cannot be empty.")
+
+    if top_k <= 0:
+        raise ValueError("top_k must be positive.")
+
+    if index.ntotal == 0:
+        return []
+
+    query_embedding = model.encode(
+        [question],
+        convert_to_numpy=True
+    ).astype("float32")
+
+    faiss.normalize_L2(query_embedding)
+
+    scores, results = index.search(
+        query_embedding,
+        min(top_k, len(chunks))
+    )
+
+    search_results = []
+
+    for score, chunk_index in zip(scores[0], results[0]):
+        if chunk_index >= 0:
+            search_results.append({
+                "text": chunks[chunk_index]["text"],
+                "page": chunks[chunk_index]["page"],
+                "score": float(score)
+            })
+
+    return search_results
