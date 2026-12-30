@@ -168,20 +168,103 @@ html, body, [class*="css"] {
 }
 
 
-    /* Force readable dark text on light backgrounds */
-    .stApp, .stApp p, .stApp label,
-    .stApp li, .stApp span,
-    .stMarkdown, .stMarkdown p,
-    [data-testid="stWidgetLabel"] {
-        color: #111827;
-    }
 
-    /* Keep hero and button text white */
-    .hero h1, .hero p,
-    .stButton button {
-        color: white !important;
-    }
-    </style>
+    
+
+/* Premium lavender input fields only */
+.main [data-testid="stTextInput"] input,
+.main [data-testid="stNumberInput"] input,
+.main [data-testid="stTextArea"] textarea,
+.main [data-testid="stDateInput"] input {
+    background: #E8EAFE !important;
+    color: #1E1B4B !important;
+    -webkit-text-fill-color: #1E1B4B !important;
+    caret-color: #4338CA !important;
+    border: 1px solid #A5B4FC !important;
+    border-radius: 10px !important;
+}
+
+/* Dropdown background */
+.main [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+    background: #E8EAFE !important;
+    color: #1E1B4B !important;
+    border-color: #A5B4FC !important;
+}
+
+/* Placeholder */
+.main input::placeholder,
+.main textarea::placeholder {
+    color: #6366A1 !important;
+    -webkit-text-fill-color: #6366A1 !important;
+    opacity: 1 !important;
+}
+
+/* Focus effect */
+.main [data-testid="stTextInput"] input:focus,
+.main [data-testid="stNumberInput"] input:focus,
+.main [data-testid="stTextArea"] textarea:focus {
+    border: 1px solid #6366F1 !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18) !important;
+}
+
+/* Number input controls */
+.main [data-testid="stNumberInput"] button {
+    background: #DDE2FF !important;
+    color: #3730A3 !important;
+}
+
+
+/* FORCE BLACK TEXT IN ALL INPUT FIELDS */
+.main input,
+.main textarea,
+.main select,
+.main [data-baseweb="select"] *,
+.main [data-baseweb="input"] *,
+.main [data-baseweb="textarea"] * {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    caret-color: #000000 !important;
+}
+
+/* Chrome autofill text */
+.main input:-webkit-autofill,
+.main input:-webkit-autofill:hover,
+.main input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #000000 !important;
+}
+
+/* Input backgrounds */
+.main input,
+.main textarea {
+    background-color: #E8EAFE !important;
+}
+
+
+/* FINAL INPUT TEXT COLOUR FIX */
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stDateInput"] input,
+[data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    caret-color: #000000 !important;
+    background-color: #E8EAFE !important;
+}
+
+/* Dropdown text */
+[data-testid="stSelectbox"] [data-baseweb="select"] * {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+
+/* File uploader text */
+[data-testid="stFileUploader"] {
+    color: #000000 !important;
+}
+
+</style>
 """, unsafe_allow_html=True)
 
 
