@@ -1,17 +1,18 @@
 
 # Smart Study Planner - RAG Module
 
+import os
+import pymupdf
+
 def extract_text_from_pdf(pdf_path):
     """
     Extract text from a student's PDF study material.
     """
 
-    import fitz
-
     if not os.path.exists(pdf_path):
         raise FileNotFoundError("PDF file not found.")
 
-    document = fitz.open(pdf_path)
+    document = pymupdf.open(pdf_path)
 
     extracted_text = ""
 
