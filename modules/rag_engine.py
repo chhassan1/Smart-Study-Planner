@@ -116,3 +116,39 @@ def search_notes(question, chunks, model, index, top_k=3):
             })
 
     return search_results
+
+
+def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=0.35):
+    """
+    Return an answer based only on relevant uploaded study material.
+    Include PDF page references as sources.
+    """
+    results = search_notes(question, chunks, model, index, top_k)
+
+    relevant_results = [
+        result for result in results
+        if result["score"] >= min_similarity
+    ]
+
+    if not relevant_results:
+        return {
+            "answer": "I could not find this answer in the uploaded study material.",
+            "sources": []
+        }
+
+    answer = "\\n".join(
+        result["text"] for result in relevant_results
+    )
+
+    sources = [
+        {
+            "page": result["page"],
+            "similarity": round(result["score"], 3)
+        }
+        for result in relevant_results
+    ]
+
+    return {
+        "answer": answer,
+        "sources": sources
+    }
