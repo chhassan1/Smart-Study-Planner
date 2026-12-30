@@ -118,11 +118,14 @@ def search_notes(question, chunks, model, index, top_k=3):
     return search_results
 
 
+
 def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=0.35):
     """
-    Return an answer based only on relevant uploaded study material.
+    Return a concise answer using relevant sentences from uploaded notes.
     Include PDF page references as sources.
     """
+    import re
+
     results = search_notes(question, chunks, model, index, top_k)
 
     relevant_results = [
@@ -136,9 +139,55 @@ def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=
             "sources": []
         }
 
-    answer = "\\n".join(
-        result["text"] for result in relevant_results
+    stop_words = {
+        "what", "is", "the", "a", "an", "of", "and", "to",
+        "in", "for", "does", "do", "how", "are", "can",
+        "explain", "define", "tell", "me", "about"
+    }
+
+    question_words = set(
+        re.findall(r"\b\w+\b", question.lower())
+    ) - stop_words
+
+    candidates = []
+
+    for result in relevant_results:
+        sentences = re.split(
+            r"(?<=[.!?])\s+",
+            result["text"]
+        )
+
+        for sentence in sentences:
+            sentence = sentence.strip()
+
+            if not sentence:
+                continue
+
+            sentence_words = set(
+                re.findall(r"\b\w+\b", sentence.lower())
+            ) - stop_words
+
+            overlap = len(question_words.intersection(sentence_words))
+
+            if overlap > 0:
+                candidates.append({
+                    "sentence": sentence,
+                    "overlap": overlap,
+                    "similarity": result["score"],
+                    "page": result["page"]
+                })
+
+    candidates.sort(
+        key=lambda item: (item["overlap"], item["similarity"]),
+        reverse=True
     )
+
+    selected = candidates[:2]
+
+    if selected:
+        answer = " ".join(item["sentence"] for item in selected)
+    else:
+        answer = relevant_results[0]["text"]
 
     sources = [
         {
@@ -152,3 +201,4 @@ def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=
         "answer": answer,
         "sources": sources
     }
+
