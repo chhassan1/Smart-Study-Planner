@@ -120,10 +120,7 @@ def search_notes(question, chunks, model, index, top_k=3):
 
 
 def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=0.35):
-    """
-    Return a concise answer using relevant sentences from uploaded notes.
-    Include PDF page references as sources.
-    """
+    """Return concise answers with relevant PDF page references."""
     import re
 
     results = search_notes(question, chunks, model, index, top_k)
@@ -150,24 +147,25 @@ def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=
     ) - stop_words
 
     candidates = []
+    seen_sentences = set()
 
     for result in relevant_results:
-        sentences = re.split(
-            r"(?<=[.!?])\s+",
-            result["text"]
-        )
+        sentences = re.split(r"(?<=[.!?])\s+", result["text"])
 
         for sentence in sentences:
             sentence = sentence.strip()
+            normalized = " ".join(sentence.lower().split())
 
-            if not sentence:
+            if not sentence or normalized in seen_sentences:
                 continue
 
-            sentence_words = set(
+            seen_sentences.add(normalized)
+
+            words = set(
                 re.findall(r"\b\w+\b", sentence.lower())
             ) - stop_words
 
-            overlap = len(question_words.intersection(sentence_words))
+            overlap = len(question_words.intersection(words))
 
             if overlap > 0:
                 candidates.append({
@@ -186,19 +184,25 @@ def get_verified_answer(question, chunks, model, index, top_k=3, min_similarity=
 
     if selected:
         answer = " ".join(item["sentence"] for item in selected)
+        selected_pages = {item["page"] for item in selected}
     else:
         answer = relevant_results[0]["text"]
+        selected_pages = {relevant_results[0]["page"]}
 
-    sources = [
-        {
-            "page": result["page"],
-            "similarity": round(result["score"], 3)
-        }
-        for result in relevant_results
-    ]
+    sources = []
+    seen_pages = set()
+
+    for result in relevant_results:
+        page = result["page"]
+
+        if page in selected_pages and page not in seen_pages:
+            sources.append({
+                "page": page,
+                "similarity": round(result["score"], 3)
+            })
+            seen_pages.add(page)
 
     return {
         "answer": answer,
         "sources": sources
     }
-
