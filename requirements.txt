@@ -1,6 +1,6 @@
 pandas
 numpy
-streamlit
+streamlit==1.69.0
 sentence-transformers
 faiss-cpu
 pymupdf

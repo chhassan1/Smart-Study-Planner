@@ -1,6 +1,7 @@
 
 import streamlit as st
 import os
+import html
 import sys
 import tempfile
 
@@ -15,12 +16,13 @@ from modules.study_agent import (
     answer_study_question
 )
 
-from modules.database_manager import get_tasks
+from modules.database_manager import get_tasks, delete_task
+from modules.plan_storage import save_plan, get_saved_plans
 
 
 st.set_page_config(
-    page_title="Smart Study Planner",
-    page_icon="📚",
+    page_title="DueNorth",
+    page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -32,283 +34,114 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html, body, p, label, input, textarea, button, h1, h2, h3, div.brand {
+    font-family: 'Manrope', sans-serif !important;
+}
+[data-testid="stHeader"] { background: transparent; }
+.block-container { max-width: 1150px; padding-top: 3.5rem; }
 
-html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif;
+.brand { font-size: 1.4rem; font-weight: 700; padding-top: 6px; }
+.hero { margin: 26px 0 22px 0; }
+.hero h1 { font-size: 2.3rem; font-weight: 500; padding: 0; }
+.hero p { margin: 4px 0 0 0; color: #A5A5B0; }
+.section-heading { font-size: 1.15rem; font-weight: 600; margin: 26px 0 12px 0; }
+
+/* Top navigation as pills */
+[data-testid="stRadio"] div[role="radiogroup"] {
+    gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+}
+[data-testid="stRadio"] div[role="radiogroup"] label {
+    background: #1C1C23; border-radius: 999px; padding: 8px 16px; margin: 0;
+}
+[data-testid="stRadioOption"] > div > div:first-child {
+    display: none;
+}
+[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+    background: #F4F4F6;
+}
+[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p {
+    color: #0C0C10;
+}
+[data-testid="stRadio"] div[role="radiogroup"] label:focus-within {
+    outline: 2px solid #9D8CFF;
 }
 
-[data-testid="stAppViewContainer"] {
-    background: #f5f7fc;
+.stButton button, .stFormSubmitButton button, .stDownloadButton button {
+    background: #F4F4F6; border: none; border-radius: 999px; min-height: 42px;
+}
+.stButton button p, .stFormSubmitButton button p, .stDownloadButton button p {
+    color: #0C0C10; font-weight: 600;
+}
+.stButton button:hover, .stFormSubmitButton button:hover,
+.stDownloadButton button:hover { background: #D9D4FF; }
+
+[data-testid="stForm"] {
+    background: #16161C; border: 1px solid #2C2C36;
+    border-radius: 20px; padding: 22px;
 }
 
-[data-testid="stHeader"] {
-    background: transparent;
-}
-
-.block-container {
-    padding-top: 2.5rem;
-    padding-bottom: 3rem;
-    max-width: 1250px;
-}
-
-[data-testid="stSidebar"] {
-    background: #111827;
-}
-
-[data-testid="stSidebar"] * {
-    color: #f9fafb !important;
-}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    padding: 9px 12px;
-    border-radius: 9px;
-}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: #263449;
-}
-
-.hero {
-    background: linear-gradient(120deg, #172554, #4338ca, #6d28d9);
-    padding: 32px;
-    border-radius: 20px;
-    color: white;
-    margin-bottom: 25px;
-}
-
-.hero h1 {
-    color: white;
-    font-size: 32px;
-    font-weight: 800;
-    margin-bottom: 8px;
-}
-
-.hero p {
-    color: #e0e7ff;
-    font-size: 15px;
-}
-
-.section-heading {
-    color: #172554;
-    font-size: 23px;
-    font-weight: 750;
-    margin-top: 25px;
-    margin-bottom: 15px;
-}
-
-[data-testid="stMetric"] {
-    background: white;
-    padding: 22px;
-    border-radius: 16px;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
-}
-
-[data-testid="stMetricLabel"] {
-    color: #64748b !important;
-}
-
-[data-testid="stMetricValue"] {
-    color: #172554 !important;
-    font-weight: 800;
-}
-
-[data-testid="stMetric"] * {
-    color: #172554 !important;
-}
-
-[data-testid="stButton"] button,
-[data-testid="stFormSubmitButton"] button {
-    background: linear-gradient(100deg, #4338ca, #6d28d9);
-    color: white !important;
-    border: none;
-    border-radius: 10px;
-    padding: 11px 18px;
-    font-weight: 650;
-    transition: 0.2s;
-}
-
-[data-testid="stButton"] button:hover,
-[data-testid="stFormSubmitButton"] button:hover {
-    background: #312e81;
-    border: none;
-    color: white !important;
-}
-
-[data-testid="stTextInput"] input,
-[data-testid="stNumberInput"] input {
-    border-radius: 10px;
-    background: white;
-}
-
-[data-testid="stFileUploader"] {
-    background: white;
-    border: 2px dashed #a5b4fc;
-    border-radius: 15px;
-    padding: 15px;
-}
-
-.answer-box {
-    background: #eef2ff;
-    border: 1px solid #c7d2fe;
-    border-left: 5px solid #4f46e5;
-    padding: 22px;
-    border-radius: 12px;
-    color: #172554;
-    line-height: 1.8;
-}
-
-.footer {
-    text-align: center;
-    color: #94a3b8;
-    font-size: 12px;
-    padding: 30px 0 5px 0;
-}
-
-
-
-    
-
-/* Premium lavender input fields only */
-.main [data-testid="stTextInput"] input,
-.main [data-testid="stNumberInput"] input,
-.main [data-testid="stTextArea"] textarea,
-.main [data-testid="stDateInput"] input {
-    background: #E8EAFE !important;
-    color: #1E1B4B !important;
-    -webkit-text-fill-color: #1E1B4B !important;
-    caret-color: #4338CA !important;
-    border: 1px solid #A5B4FC !important;
-    border-radius: 10px !important;
-}
-
-/* Dropdown background */
-.main [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-    background: #E8EAFE !important;
-    color: #1E1B4B !important;
-    border-color: #A5B4FC !important;
-}
-
-/* Placeholder */
-.main input::placeholder,
-.main textarea::placeholder {
-    color: #6366A1 !important;
-    -webkit-text-fill-color: #6366A1 !important;
-    opacity: 1 !important;
-}
-
-/* Focus effect */
-.main [data-testid="stTextInput"] input:focus,
-.main [data-testid="stNumberInput"] input:focus,
-.main [data-testid="stTextArea"] textarea:focus {
-    border: 1px solid #6366F1 !important;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18) !important;
-}
-
-/* Number input controls */
-.main [data-testid="stNumberInput"] button {
-    background: #DDE2FF !important;
-    color: #3730A3 !important;
-}
-
-
-/* FORCE BLACK TEXT IN ALL INPUT FIELDS */
-.main input,
-.main textarea,
-.main select,
-.main [data-baseweb="select"] *,
-.main [data-baseweb="input"] *,
-.main [data-baseweb="textarea"] * {
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-    caret-color: #000000 !important;
-}
-
-/* Chrome autofill text */
-.main input:-webkit-autofill,
-.main input:-webkit-autofill:hover,
-.main input:-webkit-autofill:focus {
-    -webkit-text-fill-color: #000000 !important;
-}
-
-/* Input backgrounds */
-.main input,
-.main textarea {
-    background-color: #E8EAFE !important;
-}
-
-
-/* FINAL INPUT TEXT COLOUR FIX */
-[data-testid="stTextInput"] input,
-[data-testid="stNumberInput"] input,
-[data-testid="stTextArea"] textarea,
-[data-testid="stDateInput"] input,
-[data-baseweb="input"] input,
-[data-baseweb="textarea"] textarea {
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-    caret-color: #000000 !important;
-    background-color: #E8EAFE !important;
-}
-
-/* Dropdown text */
-[data-testid="stSelectbox"] [data-baseweb="select"] * {
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-}
-
-/* File uploader text */
-[data-testid="stFileUploader"] {
-    color: #000000 !important;
-}
-
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: #16161C; border-radius: 20px; padding: 22px; }
+.card .label { color: #A5A5B0; font-size: 0.95rem; }
+.card .big { font-size: 2.6rem; font-weight: 600; line-height: 1.3; }
+.card.accent { background: #9D8CFF; color: #0C0C10; }
+.card.accent .label { color: #0C0C10; }
+.row { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.track { background: #2C2C36; border-radius: 99px; height: 8px; margin-top: 6px; }
+.fill { background: #9D8CFF; border-radius: 99px; height: 8px; }
+.footer { text-align: center; font-size: 0.85rem; color: #A5A5B0; padding-top: 32px; }
 </style>
 """, unsafe_allow_html=True)
 
 
 # =========================
-# SIDEBAR
+# TOP NAVIGATION
 # =========================
 
-st.sidebar.markdown("""
-<div style="padding:12px 0 20px 0;">
-    <div style="font-size:32px;">📚</div>
-    <h2 style="margin:5px 0;">Study Planner</h2>
-    <p style="color:#9ca3af !important;font-size:12px;">
-        Your AI Learning Companion
-    </p>
-</div>
-""", unsafe_allow_html=True)
+brand_col, nav_col = st.columns([1, 4])
 
-page = st.sidebar.radio(
-    "MAIN MENU",
-    [
-        "Dashboard",
-        "Add Study Tasks",
-        "Study Planner",
-        "Ask AI"
-    ]
+brand_col.markdown('<div class="brand">DueNorth</div>', unsafe_allow_html=True)
+
+page = nav_col.radio(
+    "Menu",
+    ["Dashboard", "Add Study Tasks", "Study Planner", "Saved Plans", "Ask AI"],
+    horizontal=True,
+    label_visibility="collapsed"
 )
 
-st.sidebar.markdown("---")
 
-st.sidebar.markdown("""
-<div style="
-background:#1f2937;
-padding:16px;
-border-radius:12px;
-">
-<b>✨ Study Smarter</b>
-<p style="font-size:12px;color:#cbd5e1 !important;">
-Organize your studies, manage your time and learn with AI.
-</p>
-</div>
-""", unsafe_allow_html=True)
+# =========================
+# HELPERS
+# =========================
 
-st.sidebar.markdown("---")
-st.sidebar.caption("Smart Study Planner | BS AI Project")
+def show_plan(items, max_hours):
+    """Show a plan as one card per day."""
+    for day in sorted({item["day"] for item in items}):
+        day_items = [i for i in items if i["day"] == day]
+        used = sum(i["hours"] for i in day_items)
+
+        with st.container(border=True):
+            day_col, task_col = st.columns([1, 3])
+            day_col.markdown(f"**Day {day}**")
+            day_col.caption(f"{used:g} of {max_hours} hours")
+            day_col.progress(min(used / max_hours, 1.0))
+
+            for item in day_items:
+                task_col.markdown(
+                    f"**{item['task']}** ({item['hours']:g} hours)"
+                )
+
+
+def plan_as_text(title, items):
+    """Turn a plan into plain text for download."""
+    lines = [title, ""]
+    for item in sorted(items, key=lambda i: i["day"]):
+        lines.append(
+            f"Day {item['day']}: {item['task']} ({item['hours']:g} hours)"
+        )
+    return "\n".join(lines)
 
 
 # =========================
@@ -319,51 +152,86 @@ if page == "Dashboard":
 
     st.markdown("""
     <div class="hero">
-        <h1>Welcome to Your Study Space 👋</h1>
-        <p>Your personal assistant for smarter learning and better productivity.</p>
+        <h1>Your study overview</h1>
+        <p>What is on your plate and what is due first.</p>
     </div>
     """, unsafe_allow_html=True)
 
     tasks = get_tasks()
 
-    total_tasks = len(tasks)
-    total_hours = sum(float(task[3]) for task in tasks)
-
-    st.markdown(
-        '<div class="section-heading">Your Study Overview</div>',
-        unsafe_allow_html=True
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("📌 Total Tasks", total_tasks)
-    col2.metric("⏱️ Study Hours", f"{total_hours:g}")
-    col3.metric("🤖 AI Features", "3")
-
-    st.markdown(
-        '<div class="section-heading">Your Saved Tasks</div>',
-        unsafe_allow_html=True
-    )
-
     if tasks:
 
+        total_hours = sum(float(task[3]) for task in tasks)
+        soonest = min(tasks, key=lambda task: task[4])
+
+        subjects = {}
         for task in tasks:
+            subjects[task[2]] = subjects.get(task[2], 0) + float(task[3])
+
+        bars = ""
+        for subject, hours in sorted(subjects.items(), key=lambda s: -s[1]):
+            share = hours / total_hours * 100 if total_hours else 0
+            bars += (
+                f'<div class="row"><span>{html.escape(str(subject))}</span>'
+                f'<span>{hours:g} h</span></div>'
+                f'<div class="track"><div class="fill" style="width:{share:.0f}%">'
+                '</div></div>'
+            )
+
+        st.markdown(
+            '<div class="grid">'
+            '<div class="card"><div class="label">Total study hours</div>'
+            f'<div class="big">{total_hours:g}</div>'
+            f'<div class="label">across {len(tasks)} task(s)</div></div>'
+            '<div class="card accent"><div class="label">Due first</div>'
+            f'<div class="big">{soonest[4]} days</div>'
+            f'<div class="label">{html.escape(str(soonest[1]))}</div></div>'
+            '<div class="card"><div class="label">Hours by subject</div>'
+            f'{bars}</div>'
+            '</div>',
+            unsafe_allow_html=True
+        )
+
+        st.markdown(
+            '<div class="section-heading">Your tasks</div>',
+            unsafe_allow_html=True
+        )
+
+        for task in sorted(tasks, key=lambda task: task[4]):
 
             with st.container(border=True):
 
-                col1, col2 = st.columns([3, 1])
+                info, hours_col, due_col, action_col = st.columns([4, 1, 1, 1])
 
-                col1.markdown(f"**📖 {task[1]}**")
-                col1.caption(f"Subject: {task[2]}")
+                info.markdown(f"**{task[1]}**")
+                info.caption(task[2])
 
-                col2.markdown(f"**⏱️ {task[3]} hours**")
-                col2.caption(f"Deadline: {task[4]} days")
+                hours_col.caption("Hours")
+                hours_col.markdown(f"**{task[3]:g}**")
+
+                due_col.caption("Deadline")
+                due_col.markdown(f"**{task[4]} days**")
+
+                if action_col.button("Delete", key=f"delete_{task[0]}"):
+                    st.session_state["confirm_delete"] = task[0]
+                    st.rerun()
+
+                if st.session_state.get("confirm_delete") == task[0]:
+                    st.warning("Delete this task? This cannot be undone.")
+                    yes_col, no_col = st.columns(2)
+
+                    if yes_col.button("Yes, delete", key=f"yes_{task[0]}"):
+                        delete_task(task[0])
+                        del st.session_state["confirm_delete"]
+                        st.rerun()
+
+                    if no_col.button("Cancel", key=f"no_{task[0]}"):
+                        del st.session_state["confirm_delete"]
+                        st.rerun()
 
     else:
 
-        st.info(
-            "No tasks added yet. Visit Add Study Tasks to get started."
-        )
+        st.info("No tasks yet. Open Add Study Tasks to create your first one.")
 
 
 # =========================
@@ -374,12 +242,10 @@ elif page == "Add Study Tasks":
 
     st.markdown("""
     <div class="hero">
-        <h1>📝 Manage Your Studies</h1>
-        <p>Add assignments and organize your learning activities.</p>
+        <h1>Add a task</h1>
+        <p>Enter the work, the hours it needs and its deadline.</p>
     </div>
     """, unsafe_allow_html=True)
-
-    st.subheader("Create a New Study Task")
 
     with st.form("task_form"):
 
@@ -412,7 +278,7 @@ elif page == "Add Study Tasks":
             )
 
         submitted = st.form_submit_button(
-            "➕ Save Study Task",
+            "Save task",
             use_container_width=True
         )
 
@@ -440,66 +306,48 @@ elif page == "Study Planner":
 
     st.markdown("""
     <div class="hero">
-        <h1>📅 Your Smart Study Planner</h1>
-        <p>Create a study schedule based on your available time and deadlines.</p>
+        <h1>Study Planner</h1>
+        <p>Fit your tasks into the days and hours you have.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("Customize Your Study Schedule")
+    saved = st.session_state.get("plan")
 
-    col1, col2 = st.columns(2)
+    # Restore the last settings after visiting another page
+    st.session_state.setdefault("days_input", saved["days"] if saved else 7)
+    st.session_state.setdefault("hours_input", saved["max_hours"] if saved else 4)
 
-    with col1:
+    with st.form("planner_form"):
 
-        available_days = st.number_input(
-            "Available Days",
-            min_value=1,
-            value=7
+        col1, col2 = st.columns(2)
+        available_days = col1.number_input(
+            "Available days", min_value=1, step=1, key="days_input"
+        )
+        max_hours = col2.number_input(
+            "Maximum hours per day", min_value=1, max_value=10, step=1,
+            key="hours_input"
+        )
+        generate = st.form_submit_button(
+            "Generate plan", use_container_width=True
         )
 
-    with col2:
+    if generate:
 
-        max_hours = st.number_input(
-            "Maximum Study Hours Per Day",
-            min_value=1,
-            max_value=10,
-            value=4
-        )
-
-    if st.button(
-        "✨ Generate My Study Plan",
-        use_container_width=True
-    ):
+        st.session_state.pop("plan", None)
 
         try:
+            items = create_study_plan(int(available_days), int(max_hours))
 
-            plan = create_study_plan(
-                int(available_days),
-                int(max_hours)
-            )
-
-            if plan:
-
-                st.success("Your study plan is ready!")
-
-                for item in plan:
-
-                    with st.container(border=True):
-
-                        st.markdown(
-                            f"### 📅 Day {item['day']}"
-                        )
-
-                        st.write(
-                            f"**📖 Task:** {item['task']}"
-                        )
-
-                        st.write(
-                            f"**⏱️ Study Time:** {item['hours']} hours"
-                        )
-
+            if items:
+                st.session_state["plan"] = {
+                    "items": items,
+                    "days": int(available_days),
+                    "max_hours": int(max_hours),
+                    "tasks": get_tasks()
+                }
+            elif not get_tasks():
+                st.info("Add a task first, then generate your plan.")
             else:
-
                 st.warning(
                     "No feasible study plan found. "
                     "Check your deadlines and available hours."
@@ -507,6 +355,81 @@ elif page == "Study Planner":
 
         except Exception as e:
             st.error(str(e))
+
+    current = st.session_state.get("plan")
+
+    if current:
+
+        st.markdown(
+            '<div class="section-heading">Your current plan</div>',
+            unsafe_allow_html=True
+        )
+
+        if current["tasks"] != get_tasks():
+            st.warning(
+                "Your tasks changed after this plan was made. "
+                "Generate it again to update it."
+            )
+
+        show_plan(current["items"], current["max_hours"])
+
+        if current.get("saved_id"):
+            st.success("Plan saved. Open Saved Plans to see it.")
+
+        else:
+            plan_name = st.text_input(
+                "Plan name", value="My study plan", key="plan_name"
+            )
+
+            if st.button("Save Study Plan", use_container_width=True):
+                try:
+                    current["saved_id"] = save_plan(
+                        plan_name, current["days"],
+                        current["max_hours"], current["items"]
+                    )
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Could not save the plan: {e}")
+
+
+# =========================
+# SAVED PLANS
+# =========================
+
+elif page == "Saved Plans":
+
+    st.markdown("""
+    <div class="hero">
+        <h1>Saved Plans</h1>
+        <p>Reopen or download your earlier study plans.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.caption(
+        "Saved plans are visible to everyone using this app and can be lost "
+        "when it restarts. Download any plan you want to keep."
+    )
+
+    plans = get_saved_plans()
+
+    if not plans:
+        st.info("No saved plans yet. Make one in Study Planner and save it.")
+
+    for plan in plans:
+        with st.expander(f"{plan['name']} (saved {plan['created_at']})"):
+            st.caption(
+                f"{plan['days']} available days, up to "
+                f"{plan['max_hours']} hours per day. "
+                "Day 1 is the day the plan was made."
+            )
+            show_plan(plan["items"], plan["max_hours"])
+            st.download_button(
+                "Download plan",
+                data=plan_as_text(plan["name"], plan["items"]),
+                file_name=f"study_plan_{plan['id']}.txt",
+                mime="text/plain",
+                key=f"download_{plan['id']}"
+            )
 
 
 # =========================
@@ -517,151 +440,97 @@ elif page == "Ask AI":
 
     st.markdown("""
     <div class="hero">
-        <h1>🤖 Your AI Study Assistant</h1>
-        <p>Upload your course notes and ask questions. Get answers based on your own study material.</p>
+        <h1>Ask AI</h1>
+        <p>Find answers inside your own PDF notes.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("📄 Upload Your Study Material")
+    with st.container(border=True):
 
-    st.write(
-        "Upload a PDF document to start asking questions about your course."
-    )
+        uploaded_file = st.file_uploader("Your notes (PDF)", type=["pdf"])
 
-    uploaded_file = st.file_uploader(
-        "Choose your PDF file",
-        type=["pdf"]
-    )
-
-    if uploaded_file:
-
-        st.success(
-            f"📎 File uploaded: {uploaded_file.name}"
+        question = st.text_input(
+            "Your question",
+            placeholder="Example: What is Artificial Intelligence?"
         )
 
-    st.markdown("---")
+        ask = st.button("Find answer", use_container_width=True)
 
-    st.subheader("💬 Ask Your Question")
+    if ask:
 
-    question = st.text_input(
-        "Your question",
-        placeholder="Example: What is Artificial Intelligence?"
-    )
-
-    if st.button(
-        "✨ Get Verified Answer",
-        use_container_width=True
-    ):
+        st.session_state.pop("answer", None)
 
         if uploaded_file is None:
-
             st.warning("Please upload a PDF first.")
 
         elif not question.strip():
-
             st.warning("Please enter a question.")
 
         else:
-
             pdf_path = None
 
             try:
-
                 with tempfile.NamedTemporaryFile(
-                    delete=False,
-                    suffix=".pdf"
+                    delete=False, suffix=".pdf"
                 ) as temp_file:
-
-                    temp_file.write(
-                        uploaded_file.getvalue()
-                    )
-
+                    temp_file.write(uploaded_file.getvalue())
                     pdf_path = temp_file.name
 
-                with st.spinner(
-                    "🔍 AI is searching your study material..."
-                ):
+                with st.spinner("Searching your notes..."):
+                    result = answer_study_question(pdf_path, question)
 
-                    result = answer_study_question(
-                        pdf_path,
-                        question
-                    )
-
-                st.markdown("---")
-
-                st.subheader("📖 Verified Answer")
-
-                if result["sources"]:
-
-                    with st.container(border=True):
-
-                        st.markdown(
-                            '<div class="answer-box">',
-                            unsafe_allow_html=True
-                        )
-
-                        st.markdown(result["answer"])
-
-                        st.markdown(
-                            '</div>',
-                            unsafe_allow_html=True
-                        )
-
-                    st.markdown("---")
-
-                    st.subheader("📚 Answer Sources")
-
-                    for source in result["sources"]:
-
-                        with st.container(border=True):
-
-                            col1, col2 = st.columns([2, 1])
-
-                            col1.markdown(
-                                f"**📄 PDF Page {source['page']}**"
-                            )
-
-                            score = float(
-                                source["similarity"]
-                            )
-
-                            col2.metric(
-                                "Similarity Score",
-                                f"{score:.3f}"
-                            )
-
-                            st.progress(
-                                min(max(score, 0.0), 1.0)
-                            )
-
-                    st.caption(
-                        "Answers are extracted from your uploaded "
-                        "study material, not independently verified facts."
-                    )
-
-                else:
-
-                    st.warning(result["answer"])
+                st.session_state["answer"] = {
+                    "question": question,
+                    "file": uploaded_file.name,
+                    "result": result
+                }
 
             except Exception as e:
-
-                st.error(
-                    f"Something went wrong: {e}"
-                )
+                st.error(f"Something went wrong: {e}")
 
             finally:
-
                 if pdf_path and os.path.exists(pdf_path):
-
                     os.remove(pdf_path)
+
+    last = st.session_state.get("answer")
+
+    if last:
+
+        result = last["result"]
+
+        st.markdown(
+            '<div class="section-heading">Answer from your notes</div>',
+            unsafe_allow_html=True
+        )
+        st.caption(f"Question: {last['question']} | File: {last['file']}")
+
+        if result["sources"]:
+
+            with st.container(border=True):
+                st.markdown(result["answer"])
+
+            st.markdown("**Sources**")
+
+            for source in result["sources"]:
+                st.caption(
+                    f"PDF page {source['page']}, "
+                    f"match score {float(source['similarity']):.2f}"
+                )
+
+            st.caption(
+                "These sentences are copied from your PDF. "
+                "They are not independently fact-checked."
+            )
+
+        else:
+            st.warning(result["answer"])
 
 
 # =========================
 # FOOTER
 # =========================
 
-st.markdown("""
-<div class="footer">
-    Made with ❤️ | Smart Study Planner | AI-Powered Learning
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="footer">DueNorth</div>',
+    unsafe_allow_html=True
+)
