@@ -234,66 +234,48 @@ elif page == "Study Planner":
 
     st.markdown("""
     <div class="hero">
-        <h1>Your Smart Study Planner</h1>
-        <p>Create a study schedule based on your available time and deadlines.</p>
+        <h1>Study Planner</h1>
+        <p>Fit your tasks into the days and hours you have.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("Customize Your Study Schedule")
+    saved = st.session_state.get("plan")
 
-    col1, col2 = st.columns(2)
+    # Restore the last settings after visiting another page
+    st.session_state.setdefault("days_input", saved["days"] if saved else 7)
+    st.session_state.setdefault("hours_input", saved["max_hours"] if saved else 4)
 
-    with col1:
+    with st.form("planner_form"):
 
-        available_days = st.number_input(
-            "Available Days",
-            min_value=1,
-            value=7
+        col1, col2 = st.columns(2)
+        available_days = col1.number_input(
+            "Available days", min_value=1, step=1, key="days_input"
+        )
+        max_hours = col2.number_input(
+            "Maximum hours per day", min_value=1, max_value=10, step=1,
+            key="hours_input"
+        )
+        generate = st.form_submit_button(
+            "Generate plan", use_container_width=True
         )
 
-    with col2:
+    if generate:
 
-        max_hours = st.number_input(
-            "Maximum Study Hours Per Day",
-            min_value=1,
-            max_value=10,
-            value=4
-        )
-
-    if st.button(
-        "✨ Generate My Study Plan",
-        use_container_width=True
-    ):
+        st.session_state.pop("plan", None)
 
         try:
+            items = create_study_plan(int(available_days), int(max_hours))
 
-            plan = create_study_plan(
-                int(available_days),
-                int(max_hours)
-            )
-
-            if plan:
-
-                st.success("Your study plan is ready!")
-
-                for item in plan:
-
-                    with st.container(border=True):
-
-                        st.markdown(
-                            f"### 📅 Day {item['day']}"
-                        )
-
-                        st.write(
-                            f"**📖 Task:** {item['task']}"
-                        )
-
-                        st.write(
-                            f"**⏱️ Study Time:** {item['hours']} hours"
-                        )
-
+            if items:
+                st.session_state["plan"] = {
+                    "items": items,
+                    "days": int(available_days),
+                    "max_hours": int(max_hours),
+                    "tasks": get_tasks()
+                }
+            elif not get_tasks():
+                st.info("Add a task first, then generate your plan.")
             else:
-
                 st.warning(
                     "No feasible study plan found. "
                     "Check your deadlines and available hours."
@@ -301,6 +283,39 @@ elif page == "Study Planner":
 
         except Exception as e:
             st.error(str(e))
+
+    current = st.session_state.get("plan")
+
+    if current:
+
+        st.markdown(
+            '<div class="section-heading">Your current plan</div>',
+            unsafe_allow_html=True
+        )
+
+        if current["tasks"] != get_tasks():
+            st.warning(
+                "Your tasks changed after this plan was made. "
+                "Generate it again to update it."
+            )
+
+        for day in sorted({item["day"] for item in current["items"]}):
+
+            day_items = [i for i in current["items"] if i["day"] == day]
+            used = sum(i["hours"] for i in day_items)
+
+            with st.container(border=True):
+
+                day_col, task_col = st.columns([1, 3])
+
+                day_col.markdown(f"**Day {day}**")
+                day_col.caption(f"{used:g} of {current['max_hours']} hours")
+                day_col.progress(min(used / current["max_hours"], 1.0))
+
+                for item in day_items:
+                    task_col.markdown(
+                        f"**{item['task']}** ({item['hours']:g} hours)"
+                    )
 
 
 # =========================
