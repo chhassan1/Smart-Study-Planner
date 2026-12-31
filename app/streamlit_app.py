@@ -15,7 +15,7 @@ from modules.study_agent import (
     answer_study_question
 )
 
-from modules.database_manager import get_tasks
+from modules.database_manager import get_tasks, delete_task
 
 
 st.set_page_config(
@@ -129,7 +129,7 @@ if page == "Dashboard":
 
             with st.container(border=True):
 
-                info, hours_col, due_col = st.columns([4, 1, 1])
+                info, hours_col, due_col, action_col = st.columns([4, 1, 1, 1])
 
                 info.markdown(f"**{task[1]}**")
                 info.caption(task[2])
@@ -139,6 +139,23 @@ if page == "Dashboard":
 
                 due_col.caption("Deadline")
                 due_col.markdown(f"**{task[4]} days**")
+
+                if action_col.button("Delete", key=f"delete_{task[0]}"):
+                    st.session_state["confirm_delete"] = task[0]
+                    st.rerun()
+
+                if st.session_state.get("confirm_delete") == task[0]:
+                    st.warning("Delete this task? This cannot be undone.")
+                    yes_col, no_col = st.columns(2)
+
+                    if yes_col.button("Yes, delete", key=f"yes_{task[0]}"):
+                        delete_task(task[0])
+                        del st.session_state["confirm_delete"]
+                        st.rerun()
+
+                    if no_col.button("Cancel", key=f"no_{task[0]}"):
+                        del st.session_state["confirm_delete"]
+                        st.rerun()
 
     else:
 
