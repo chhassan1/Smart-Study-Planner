@@ -16,6 +16,7 @@ from modules.study_agent import (
 )
 
 from modules.database_manager import get_tasks, delete_task
+from modules.plan_storage import save_plan, get_saved_plans
 
 
 st.set_page_config(
@@ -94,8 +95,40 @@ st.sidebar.markdown(
 
 page = st.sidebar.radio(
     "Menu",
-    ["Dashboard", "Add Study Tasks", "Study Planner", "Ask AI"]
+    ["Dashboard", "Add Study Tasks", "Study Planner", "Saved Plans", "Ask AI"]
 )
+
+
+# =========================
+# HELPERS
+# =========================
+
+def show_plan(items, max_hours):
+    """Show a plan as one card per day."""
+    for day in sorted({item["day"] for item in items}):
+        day_items = [i for i in items if i["day"] == day]
+        used = sum(i["hours"] for i in day_items)
+
+        with st.container(border=True):
+            day_col, task_col = st.columns([1, 3])
+            day_col.markdown(f"**Day {day}**")
+            day_col.caption(f"{used:g} of {max_hours} hours")
+            day_col.progress(min(used / max_hours, 1.0))
+
+            for item in day_items:
+                task_col.markdown(
+                    f"**{item['task']}** ({item['hours']:g} hours)"
+                )
+
+
+def plan_as_text(title, items):
+    """Turn a plan into plain text for download."""
+    lines = [title, ""]
+    for item in sorted(items, key=lambda i: i["day"]):
+        lines.append(
+            f"Day {item['day']}: {item['task']} ({item['hours']:g} hours)"
+        )
+    return "\n".join(lines)
 
 
 # =========================
@@ -299,23 +332,65 @@ elif page == "Study Planner":
                 "Generate it again to update it."
             )
 
-        for day in sorted({item["day"] for item in current["items"]}):
+        show_plan(current["items"], current["max_hours"])
 
-            day_items = [i for i in current["items"] if i["day"] == day]
-            used = sum(i["hours"] for i in day_items)
+        if current.get("saved_id"):
+            st.success("Plan saved. Open Saved Plans to see it.")
 
-            with st.container(border=True):
+        else:
+            plan_name = st.text_input(
+                "Plan name", value="My study plan", key="plan_name"
+            )
 
-                day_col, task_col = st.columns([1, 3])
-
-                day_col.markdown(f"**Day {day}**")
-                day_col.caption(f"{used:g} of {current['max_hours']} hours")
-                day_col.progress(min(used / current["max_hours"], 1.0))
-
-                for item in day_items:
-                    task_col.markdown(
-                        f"**{item['task']}** ({item['hours']:g} hours)"
+            if st.button("Save Study Plan", use_container_width=True):
+                try:
+                    current["saved_id"] = save_plan(
+                        plan_name, current["days"],
+                        current["max_hours"], current["items"]
                     )
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Could not save the plan: {e}")
+
+
+# =========================
+# SAVED PLANS
+# =========================
+
+elif page == "Saved Plans":
+
+    st.markdown("""
+    <div class="hero">
+        <h1>Saved Plans</h1>
+        <p>Reopen or download your earlier study plans.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.caption(
+        "Saved plans are visible to everyone using this app and can be lost "
+        "when it restarts. Download any plan you want to keep."
+    )
+
+    plans = get_saved_plans()
+
+    if not plans:
+        st.info("No saved plans yet. Make one in Study Planner and save it.")
+
+    for plan in plans:
+        with st.expander(f"{plan['name']} (saved {plan['created_at']})"):
+            st.caption(
+                f"{plan['days']} available days, up to "
+                f"{plan['max_hours']} hours per day. "
+                "Day 1 is the day the plan was made."
+            )
+            show_plan(plan["items"], plan["max_hours"])
+            st.download_button(
+                "Download plan",
+                data=plan_as_text(plan["name"], plan["items"]),
+                file_name=f"study_plan_{plan['id']}.txt",
+                mime="text/plain",
+                key=f"download_{plan['id']}"
+            )
 
 
 # =========================
