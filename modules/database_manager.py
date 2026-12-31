@@ -65,3 +65,19 @@ def get_tasks():
     connection.close()
 
     return tasks
+
+
+def delete_task(task_id):
+    """Delete one task by its id. Return True if a task was removed."""
+    create_database()
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
+
+    cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    deleted = cursor.rowcount == 1
+
+    connection.commit()
+    connection.close()
+
+    return deleted
