@@ -1,6 +1,6 @@
-# Smart Study Planner Configuration
+# DueNorth Configuration
 
-PROJECT_NAME = "Smart Study Planner"
+PROJECT_NAME = "DueNorth"
 DATABASE_NAME = "study_planner.db"
 
 # Study planner settings
