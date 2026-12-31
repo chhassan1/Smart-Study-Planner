@@ -106,29 +106,20 @@ if page == "Dashboard":
 
     st.markdown("""
     <div class="hero">
-        <h1>Welcome to Your Study Space</h1>
-        <p>Your personal assistant for smarter learning and better productivity.</p>
+        <h1>Dashboard</h1>
+        <p>Your study workload at a glance.</p>
     </div>
     """, unsafe_allow_html=True)
 
     tasks = get_tasks()
-
-    total_tasks = len(tasks)
     total_hours = sum(float(task[3]) for task in tasks)
 
-    st.markdown(
-        '<div class="section-heading">Your Study Overview</div>',
-        unsafe_allow_html=True
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("📌 Total Tasks", total_tasks)
-    col2.metric("⏱️ Study Hours", f"{total_hours:g}")
-    col3.metric("AI Features", "3")
+    col1, col2 = st.columns(2)
+    col1.metric("Total tasks", len(tasks))
+    col2.metric("Study hours", f"{total_hours:g}")
 
     st.markdown(
-        '<div class="section-heading">Your Saved Tasks</div>',
+        '<div class="section-heading">Your tasks</div>',
         unsafe_allow_html=True
     )
 
@@ -138,19 +129,20 @@ if page == "Dashboard":
 
             with st.container(border=True):
 
-                col1, col2 = st.columns([3, 1])
+                info, hours_col, due_col = st.columns([4, 1, 1])
 
-                col1.markdown(f"**📖 {task[1]}**")
-                col1.caption(f"Subject: {task[2]}")
+                info.markdown(f"**{task[1]}**")
+                info.caption(task[2])
 
-                col2.markdown(f"**⏱️ {task[3]} hours**")
-                col2.caption(f"Deadline: {task[4]} days")
+                hours_col.caption("Hours")
+                hours_col.markdown(f"**{task[3]:g}**")
+
+                due_col.caption("Deadline")
+                due_col.markdown(f"**{task[4]} days**")
 
     else:
 
-        st.info(
-            "No tasks added yet. Visit Add Study Tasks to get started."
-        )
+        st.info("No tasks yet. Open Add Study Tasks to create your first one.")
 
 
 # =========================
@@ -161,12 +153,10 @@ elif page == "Add Study Tasks":
 
     st.markdown("""
     <div class="hero">
-        <h1>Manage Your Studies</h1>
-        <p>Add assignments and organize your learning activities.</p>
+        <h1>Add a task</h1>
+        <p>Enter the work, the hours it needs and its deadline.</p>
     </div>
     """, unsafe_allow_html=True)
-
-    st.subheader("Create a New Study Task")
 
     with st.form("task_form"):
 
@@ -199,7 +189,7 @@ elif page == "Add Study Tasks":
             )
 
         submitted = st.form_submit_button(
-            "➕ Save Study Task",
+            "Save task",
             use_container_width=True
         )
 
