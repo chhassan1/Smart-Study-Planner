@@ -1,6 +1,7 @@
 
 import streamlit as st
 import os
+import html
 import sys
 import tempfile
 
@@ -33,69 +34,81 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
 
-html, body, p, label, input, textarea, button {
-    font-family: 'Source Sans 3', sans-serif;
-}
-h1, h2, h3, .brand, .section-heading {
-    font-family: 'Bricolage Grotesque', sans-serif !important;
-    color: #17233C;
+html, body, p, label, input, textarea, button, h1, h2, h3, div.brand {
+    font-family: 'Manrope', sans-serif !important;
 }
 [data-testid="stHeader"] { background: transparent; }
-.block-container { max-width: 1100px; padding-top: 3rem; }
+.block-container { max-width: 1150px; padding-top: 3.5rem; }
 
-.hero {
-    border-bottom: 2px solid #17233C;
-    padding-bottom: 14px;
-    margin-bottom: 28px;
-}
-.hero h1 { font-size: 2.1rem; padding: 0 0 4px 0; }
-.hero p { margin: 0; font-size: 1.05rem; }
-.section-heading { font-size: 1.3rem; font-weight: 700; margin: 24px 0 12px 0; }
+.brand { font-size: 1.4rem; font-weight: 700; padding-top: 6px; }
+.hero { margin: 26px 0 22px 0; }
+.hero h1 { font-size: 2.3rem; font-weight: 500; padding: 0; }
+.hero p { margin: 4px 0 0 0; color: #A5A5B0; }
+.section-heading { font-size: 1.15rem; font-weight: 600; margin: 26px 0 12px 0; }
 
-[data-testid="stMetric"], [data-testid="stForm"] {
-    background: #FFFFFF;
-    border: 1px solid #C5CBD6;
-    border-radius: 10px;
-    padding: 20px;
+/* Top navigation as pills */
+[data-testid="stRadio"] div[role="radiogroup"] {
+    gap: 8px; flex-wrap: wrap; justify-content: flex-end;
 }
-.stButton button, .stFormSubmitButton button {
-    background: #17233C;
-    border: 1px solid #17233C;
-    min-height: 44px;
+[data-testid="stRadio"] div[role="radiogroup"] label {
+    background: #1C1C23; border-radius: 999px; padding: 8px 16px; margin: 0;
 }
-.stButton button p, .stFormSubmitButton button p {
-    color: #F6F7F9;
-    font-weight: 600;
+[data-testid="stRadioOption"] > div > div:first-child {
+    display: none;
 }
-.stButton button:hover, .stFormSubmitButton button:hover {
-    background: #2B3A5C;
-    border-color: #2B3A5C;
+[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+    background: #F4F4F6;
 }
-.stButton button:focus-visible, .stFormSubmitButton button:focus-visible {
-    outline: 3px solid #17233C;
-    outline-offset: 2px;
+[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p {
+    color: #0C0C10;
+}
+[data-testid="stRadio"] div[role="radiogroup"] label:focus-within {
+    outline: 2px solid #9D8CFF;
 }
 
-.brand { font-size: 1.7rem; font-weight: 700; color: #F6F7F9; }
-.footer { text-align: center; font-size: 0.85rem; padding-top: 32px; }
+.stButton button, .stFormSubmitButton button, .stDownloadButton button {
+    background: #F4F4F6; border: none; border-radius: 999px; min-height: 42px;
+}
+.stButton button p, .stFormSubmitButton button p, .stDownloadButton button p {
+    color: #0C0C10; font-weight: 600;
+}
+.stButton button:hover, .stFormSubmitButton button:hover,
+.stDownloadButton button:hover { background: #D9D4FF; }
+
+[data-testid="stForm"] {
+    background: #16161C; border: 1px solid #2C2C36;
+    border-radius: 20px; padding: 22px;
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: #16161C; border-radius: 20px; padding: 22px; }
+.card .label { color: #A5A5B0; font-size: 0.95rem; }
+.card .big { font-size: 2.6rem; font-weight: 600; line-height: 1.3; }
+.card.accent { background: #9D8CFF; color: #0C0C10; }
+.card.accent .label { color: #0C0C10; }
+.row { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.track { background: #2C2C36; border-radius: 99px; height: 8px; margin-top: 6px; }
+.fill { background: #9D8CFF; border-radius: 99px; height: 8px; }
+.footer { text-align: center; font-size: 0.85rem; color: #A5A5B0; padding-top: 32px; }
 </style>
 """, unsafe_allow_html=True)
 
 
 # =========================
-# SIDEBAR
+# TOP NAVIGATION
 # =========================
 
-st.sidebar.markdown(
-    '<div class="brand">DueNorth</div><p>Plan by deadline.</p>',
-    unsafe_allow_html=True
-)
+brand_col, nav_col = st.columns([1, 4])
 
-page = st.sidebar.radio(
+brand_col.markdown('<div class="brand">DueNorth</div>', unsafe_allow_html=True)
+
+page = nav_col.radio(
     "Menu",
-    ["Dashboard", "Add Study Tasks", "Study Planner", "Saved Plans", "Ask AI"]
+    ["Dashboard", "Add Study Tasks", "Study Planner", "Saved Plans", "Ask AI"],
+    horizontal=True,
+    label_visibility="collapsed"
 )
 
 
@@ -139,26 +152,52 @@ if page == "Dashboard":
 
     st.markdown("""
     <div class="hero">
-        <h1>Dashboard</h1>
-        <p>Your study workload at a glance.</p>
+        <h1>Your study overview</h1>
+        <p>What is on your plate and what is due first.</p>
     </div>
     """, unsafe_allow_html=True)
 
     tasks = get_tasks()
-    total_hours = sum(float(task[3]) for task in tasks)
-
-    col1, col2 = st.columns(2)
-    col1.metric("Total tasks", len(tasks))
-    col2.metric("Study hours", f"{total_hours:g}")
-
-    st.markdown(
-        '<div class="section-heading">Your tasks</div>',
-        unsafe_allow_html=True
-    )
 
     if tasks:
 
+        total_hours = sum(float(task[3]) for task in tasks)
+        soonest = min(tasks, key=lambda task: task[4])
+
+        subjects = {}
         for task in tasks:
+            subjects[task[2]] = subjects.get(task[2], 0) + float(task[3])
+
+        bars = ""
+        for subject, hours in sorted(subjects.items(), key=lambda s: -s[1]):
+            share = hours / total_hours * 100 if total_hours else 0
+            bars += (
+                f'<div class="row"><span>{html.escape(str(subject))}</span>'
+                f'<span>{hours:g} h</span></div>'
+                f'<div class="track"><div class="fill" style="width:{share:.0f}%">'
+                '</div></div>'
+            )
+
+        st.markdown(
+            '<div class="grid">'
+            '<div class="card"><div class="label">Total study hours</div>'
+            f'<div class="big">{total_hours:g}</div>'
+            f'<div class="label">across {len(tasks)} task(s)</div></div>'
+            '<div class="card accent"><div class="label">Due first</div>'
+            f'<div class="big">{soonest[4]} days</div>'
+            f'<div class="label">{html.escape(str(soonest[1]))}</div></div>'
+            '<div class="card"><div class="label">Hours by subject</div>'
+            f'{bars}</div>'
+            '</div>',
+            unsafe_allow_html=True
+        )
+
+        st.markdown(
+            '<div class="section-heading">Your tasks</div>',
+            unsafe_allow_html=True
+        )
+
+        for task in sorted(tasks, key=lambda task: task[4]):
 
             with st.container(border=True):
 
@@ -401,143 +440,90 @@ elif page == "Ask AI":
 
     st.markdown("""
     <div class="hero">
-        <h1>Your AI Study Assistant</h1>
-        <p>Upload your course notes and ask questions. Get answers based on your own study material.</p>
+        <h1>Ask AI</h1>
+        <p>Find answers inside your own PDF notes.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("📄 Upload Your Study Material")
+    with st.container(border=True):
 
-    st.write(
-        "Upload a PDF document to start asking questions about your course."
-    )
+        uploaded_file = st.file_uploader("Your notes (PDF)", type=["pdf"])
 
-    uploaded_file = st.file_uploader(
-        "Choose your PDF file",
-        type=["pdf"]
-    )
-
-    if uploaded_file:
-
-        st.success(
-            f"📎 File uploaded: {uploaded_file.name}"
+        question = st.text_input(
+            "Your question",
+            placeholder="Example: What is Artificial Intelligence?"
         )
 
-    st.markdown("---")
+        ask = st.button("Find answer", use_container_width=True)
 
-    st.subheader("💬 Ask Your Question")
+    if ask:
 
-    question = st.text_input(
-        "Your question",
-        placeholder="Example: What is Artificial Intelligence?"
-    )
-
-    if st.button(
-        "✨ Get Verified Answer",
-        use_container_width=True
-    ):
+        st.session_state.pop("answer", None)
 
         if uploaded_file is None:
-
             st.warning("Please upload a PDF first.")
 
         elif not question.strip():
-
             st.warning("Please enter a question.")
 
         else:
-
             pdf_path = None
 
             try:
-
                 with tempfile.NamedTemporaryFile(
-                    delete=False,
-                    suffix=".pdf"
+                    delete=False, suffix=".pdf"
                 ) as temp_file:
-
-                    temp_file.write(
-                        uploaded_file.getvalue()
-                    )
-
+                    temp_file.write(uploaded_file.getvalue())
                     pdf_path = temp_file.name
 
-                with st.spinner(
-                    "🔍 AI is searching your study material..."
-                ):
+                with st.spinner("Searching your notes..."):
+                    result = answer_study_question(pdf_path, question)
 
-                    result = answer_study_question(
-                        pdf_path,
-                        question
-                    )
-
-                st.markdown("---")
-
-                st.subheader("📖 Verified Answer")
-
-                if result["sources"]:
-
-                    with st.container(border=True):
-
-                        st.markdown(
-                            '<div class="answer-box">',
-                            unsafe_allow_html=True
-                        )
-
-                        st.markdown(result["answer"])
-
-                        st.markdown(
-                            '</div>',
-                            unsafe_allow_html=True
-                        )
-
-                    st.markdown("---")
-
-                    st.subheader("📚 Answer Sources")
-
-                    for source in result["sources"]:
-
-                        with st.container(border=True):
-
-                            col1, col2 = st.columns([2, 1])
-
-                            col1.markdown(
-                                f"**📄 PDF Page {source['page']}**"
-                            )
-
-                            score = float(
-                                source["similarity"]
-                            )
-
-                            col2.metric(
-                                "Similarity Score",
-                                f"{score:.3f}"
-                            )
-
-                            st.progress(
-                                min(max(score, 0.0), 1.0)
-                            )
-
-                    st.caption(
-                        "Answers are extracted from your uploaded "
-                        "study material, not independently verified facts."
-                    )
-
-                else:
-
-                    st.warning(result["answer"])
+                st.session_state["answer"] = {
+                    "question": question,
+                    "file": uploaded_file.name,
+                    "result": result
+                }
 
             except Exception as e:
-
-                st.error(
-                    f"Something went wrong: {e}"
-                )
+                st.error(f"Something went wrong: {e}")
 
             finally:
-
                 if pdf_path and os.path.exists(pdf_path):
-
                     os.remove(pdf_path)
+
+    last = st.session_state.get("answer")
+
+    if last:
+
+        result = last["result"]
+
+        st.markdown(
+            '<div class="section-heading">Answer from your notes</div>',
+            unsafe_allow_html=True
+        )
+        st.caption(f"Question: {last['question']} | File: {last['file']}")
+
+        if result["sources"]:
+
+            with st.container(border=True):
+                st.markdown(result["answer"])
+
+            st.markdown("**Sources**")
+
+            for source in result["sources"]:
+                st.caption(
+                    f"PDF page {source['page']}, "
+                    f"match score {float(source['similarity']):.2f}"
+                )
+
+            st.caption(
+                "These sentences are copied from your PDF. "
+                "They are not independently fact-checked."
+            )
+
+        else:
+            st.warning(result["answer"])
 
 
 # =========================
